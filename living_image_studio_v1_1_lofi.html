@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Living Image Studio V1.1 × 自適應上傳 Lofi 工作站</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101419;
+      --panel: #171e26;
+      --border: #2d3944;
+      --accent: #79d7d1;
+      --muted: #a5b0bd;
+      --warm: #f5b971;
+      --danger: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: #e8eef4;
+      font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #131920;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .tag {
+      font-size: 11px;
+      color: var(--accent);
+      border: 1px solid #39615e;
+      background: rgba(121, 215, 209, 0.08);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-weight: 600;
+    }
+
+    .sub-status {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    button,
+    select,
+    input::file-selector-button {
+      font: inherit;
+      background: #25313c;
+      border: 1px solid #3a4a57;
+      color: #edf2f7;
+      border-radius: 7px;
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+    }
+
+    button:hover:not(:disabled),
+    select:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #2c3b48;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #0e1c1c;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #8ce4de;
+      border-color: #8ce4de;
+    }
+
+    button.active-mode {
+      border-color: var(--accent);
+      background: rgba(121, 215, 209, 0.18);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1840px;
+      margin: 0 auto;
+    }
+
+    .stage,
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-width: 0;
+    }
+
+    .stage {
+      padding: 12px;
+      align-self: start;
+    }
+
+    .canvasbox {
+      position: relative;
+      background: #141c24;
+      border: 1px solid #283440;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 300px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .canvasbox.dragover {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(121, 215, 209, 0.28);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 70vh;
+      object-fit: contain;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    canvas.editing {
+      cursor: crosshair;
+    }
+
+    .canvasbox:fullscreen {
+      background: #10151c;
+      border-radius: 0;
+      min-height: 100vh;
+    }
+
+    .canvasbox:fullscreen canvas {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 8px;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 8px 0;
+    }
+
+    .row label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    #compare {
+      flex: 1;
+      min-width: 110px;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--accent);
+      min-height: 20px;
+      margin: 6px 0 2px;
+      font-weight: 500;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 2px 0;
+    }
+
+    .analysis-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #121820;
+      border: 1px solid #24303c;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .analysis-bar strong {
+      color: #e8eef4;
+      font-weight: 600;
+    }
+
+    .panel {
+      padding: 14px;
+    }
+
+    .panel h2 {
+      font-size: 15px;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel h3 {
+      font-size: 13px;
+      margin: 0 0 8px;
+      color: #e8eef4;
+    }
+
+    .group {
+      border-top: 1px solid var(--border);
+      padding: 11px 0;
+    }
+
+    .group:first-of-type {
+      border-top: 0;
+      padding-top: 2px;
+    }
+
+    .range {
+      display: grid;
+      grid-template-columns: 88px 1fr 64px;
+      align-items: center;
+      gap: 8px;
+      margin: 7px 0;
+      font-size: 12px;
+    }
+
+    .range output {
+      text-align: right;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    input[type='range'] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    select {
+      width: 100%;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin: 8px 0;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 8px 0;
+    }
+
+    .smallbtn {
+      font-size: 11px;
+      padding: 6px 8px;
+    }
+
+    .file {
+      display: none;
+    }
+
+    .tuner-box {
+      background: #121820;
+      border: 1px solid #283542;
+      border-radius: 9px;
+      padding: 10px;
+      margin: 8px 0;
+    }
+
+    .fm-display {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .fm-mhz {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fm-station {
+      font-size: 11px;
+      color: var(--warm);
+      font-weight: 600;
+    }
+
+    .pitch-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .extra-card {
+      border: 1px solid var(--border);
+      background: #121820;
+      border-radius: 8px;
+      padding: 8px;
+      margin: 7px 0;
+    }
+
+    .extra-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .extra-head label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .extra-head span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .footer {
+      padding: 12px 20px;
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid #1d2630;
+      margin-top: 8px;
+    }
+
+    @media (min-width: 961px) {
+      .panel {
+        max-height: calc(100vh - 96px);
+        overflow-y: auto;
+        position: sticky;
+        top: 14px;
+      }
+    }
+
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      canvas {
+        max-height: 54vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-wrap">
+      <h1>Living Image Studio V1.1 × 自適應上傳 Lofi 工作站</h1>
+      <span class="tag">防黑屏穩定版</span>
+      <span class="sub-status">支援拖曳 / 上傳 / 貼上圖片 · 依畫面色調自動調頻率</span>
+    </div>
+    <div class="row" style="margin:0;">
+      <button id="audioToggle" class="primary">播放 Lofi 電台</button>
+      <button id="safeReset" class="smallbtn">防黑屏重設</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage">
+      <div class="canvasbox" id="view">
+        <canvas id="canvas" width="1280" height="720"></canvas>
+      </div>
+
+      <div class="toolbar">
+        <button class="primary" id="uploadBtn">上傳圖片</button>
+        <input class="file" id="fileInput" type="file" accept="image/*" />
+        <button id="clearImgBtn" disabled>清除圖片</button>
+        <button id="reAdaptBtn" disabled>重新自適應</button>
+        <button id="pauseBtn">暫停動畫</button>
+        <button id="fullBtn">全螢幕</button>
+        <button id="snapshotBtn" disabled>儲存 PNG</button>
+        <button id="recordBtn" disabled>錄製 WebM</button>
+        <button id="stopRecordBtn" disabled>停止錄製</button>
+      </div>
+
+      <div class="row">
+        <label for="compare">原圖比例</label>
+        <input id="compare" type="range" min="0" max="100" value="40" />
+        <output id="compareVal">40%</output>
+        <button id="modePinBtn" class="smallbtn">定位</button>
+        <button id="modeBoxBtn" class="smallbtn">框選</button>
+        <button id="clearRegionBtn" class="smallbtn">取消框選</button>
+      </div>
+
+      <p class="status" id="status" role="status">目前未載入圖片（已顯示互動上傳舞台，不會黑屏）— 請點擊、拖曳或按 Ctrl/Cmd+V 貼上圖片。</p>
+      <p class="hint">操作提示：沒有圖片時畫面會保持明亮波紋與上傳提示；上傳圖片後會自動分析明度、飽和度與冷暖色溫，自動調整 FM 頻率、低通濾波、432/440Hz 與 BPM，也可隨時手動微調或按 ← / → 轉台。</p>
+
+      <div class="analysis-bar" id="analysisBar">
+        <span>圖片狀態：<strong id="statImg">尚未上傳</strong></span>
+        <span>亮度：<strong id="statLuma">--</strong></span>
+        <span>色溫：<strong id="statWarmth">--</strong></span>
+        <span>飽和度：<strong id="statSat">--</strong></span>
+        <span>自適應風格：<strong id="statMood">等待圖片分析</strong></span>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h2>
+        <span>調頻率電台控制台</span>
+        <label style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer;font-weight:400;">
+          <input type="checkbox" id="autoAdaptCheck" checked />
+          <span>自動跟隨圖片</span>
+        </label>
+      </h2>
+
+      <div class="group">
+        <div class="tuner-box">
+          <div class="fm-display">
+            <div>
+              <div class="fm-station" id="fmStationName">92.6 MHz · 夜雨溫柔頻率</div>
+              <div class="fm-mhz"><span id="fmVal">92.6</span> <span style="font-size:12px;font-weight:500;">MHz</span></div>
+            </div>
+            <span class="tag" id="fmSignalBadge">LOCKED</span>
+          </div>
+          <div class="range" style="margin:4px 0 2px;">
+            <label for="fmSlider">FM 調頻</label>
+            <input id="fmSlider" type="range" min="87.5" max="108.0" step="0.1" value="92.6" />
+            <output id="fmOut">92.6</output>
+          </div>
+          <div class="grid-4">
+            <button class="smallbtn" data-fm="88.8">88.8 暖夜</button>
+            <button class="smallbtn" data-fm="92.6">92.6 細雨</button>
+            <button class="smallbtn" data-fm="98.4">98.4 晨光</button>
+            <button class="smallbtn" data-fm="104.2">104.2 霓虹</button>
+          </div>
+        </div>
+
+        <div class="range">
+          <label for="cutoffSlider">低通濾波</label>
+          <input id="cutoffSlider" type="range" min="200" max="12000" step="50" value="2800" />
+          <output id="cutoffOut">2800Hz</output>
+        </div>
+
+        <div class="range">
+          <label for="bpmSlider">BPM 速度</label>
+          <input id="bpmSlider" type="range" min="65" max="105" step="1" value="78" />
+          <output id="bpmOut">78</output>
+        </div>
+
+        <div class="row" style="margin:6px 0;">
+          <button id="tapBtn" class="smallbtn" style="flex:1;">TAP 拍速偵測</button>
+          <span class="sub-status" id="tapHint">連續點擊 2 次以上計算 BPM</span>
+        </div>
+
+        <div class="pitch-group">
+          <button id="pitch432Btn" class="smallbtn">432 Hz 靜謐音準</button>
+          <button id="pitch440Btn" class="smallbtn active-mode">440 Hz 標準音準</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>環境音效混音</h3>
+        <div class="range">
+          <label for="volMusic">Lofi 旋律</label>
+          <input id="volMusic" type="range" min="0" max="100" value="75" />
+          <output id="volMusicOut">75%</output>
+        </div>
+        <div class="range">
+          <label for="volRain">雨聲環境</label>
+          <input id="volRain" type="range" min="0" max="100" value="35" />
+          <output id="volRainOut">35%</output>
+        </div>
+        <div class="range">
+          <label for="volVinyl">黑膠底噪</label>
+          <input id="volVinyl" type="range" min="0" max="100" value="30" />
+          <output id="volVinylOut">30%</output>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>場景預設</h3>
+        <select id="presetSelect">
+          <option value="adaptive">自適應光影（隨圖片自動）</option>
+          <option value="rain">rain · 雨夜街景</option>
+          <option value="snow">snow · 冬季雪景</option>
+          <option value="petal">petal · 櫻花花園</option>
+          <option value="spark">spark · 奇幻光點</option>
+          <option value="lofiPlus">lofiPlus · Lo-Fi 光影進階</option>
+          <option value="ocean">ocean · 海底世界</option>
+          <option value="forest">forest · 森林光影</option>
+          <option value="fireworld">fireworld · 火焰岩漿世界</option>
+          <option value="space">space · 星空極光</option>
+          <option value="magicworld">magicworld · 魔法傳送門</option>
+          <option value="watergarden">watergarden · 花園噴泉</option>
+          <option value="none">none · 清空特效</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <h3>進階特效庫（33 種）</h3>
+        <select id="effectLibrarySelect" aria-label="選擇進階特效"></select>
+        <div class="grid-2">
+          <button id="addEffectBtn" class="primary smallbtn">＋ 加入特效</button>
+          <button id="clearExtrasBtn" class="smallbtn">清空進階</button>
+        </div>
+        <div class="grid-2">
+          <button id="toggleAllExtrasBtn" class="smallbtn">全部停用/啟用</button>
+          <span class="sub-status" id="extraCount" style="align-self:center;text-align:right;">0 個特效</span>
+        </div>
+        <div id="extraList"></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    Living Image Studio V1.1 × 自適應上傳 Lofi 工作站｜純本機 Canvas 2D 與 Web Audio API 合成｜無預設圖片啟動，支援點擊/拖曳/貼上圖片與即時調頻。
+  </footer>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. 33 種進階特效庫定義
+    // =========================================================================
+    const EFFECT_LIBRARY_33 = [
+      { id: 'soft_rain', name: '01. 細雨斜落 (Soft Rain)', kind: 'rain', intensity: 0.65 },
+      { id: 'heavy_rain', name: '02. 夜雨滂沱 (Heavy Rain)', kind: 'rain', intensity: 0.85 },
+      { id: 'mist_veil', name: '03. 窗霧柔光 (Mist Veil)', kind: 'mist', intensity: 0.5 },
+      { id: 'snow_drift', name: '04. 靜謐飄雪 (Snow Drift)', kind: 'snow', intensity: 0.65 },
+      { id: 'sakura_fall', name: '05. 櫻花瓣落 (Sakura Fall)', kind: 'petal', intensity: 0.65 },
+      { id: 'autumn_leaf', name: '06. 暖秋落葉 (Autumn Leaf)', kind: 'petal', intensity: 0.55 },
+      { id: 'amber_bokeh', name: '07. 暖琥珀光斑 (Amber Bokeh)', kind: 'spark', intensity: 0.65 },
+      { id: 'firefly_glow', name: '08. 螢火微光 (Firefly Glow)', kind: 'spark', intensity: 0.7 },
+      { id: 'star_twinkle', name: '09. 星辰閃爍 (Star Twinkle)', kind: 'spark', intensity: 0.65 },
+      { id: 'dust_motes', name: '10. 空氣微塵 (Dust Motes)', kind: 'spark', intensity: 0.55 },
+      { id: 'lamp_breath', name: '11. 檯燈暖光呼吸 (Lamp Breath)', kind: 'glow', intensity: 0.6 },
+      { id: 'aurora_wave', name: '12. 極光波帶 (Aurora Wave)', kind: 'aurora', intensity: 0.55 },
+      { id: 'sun_rays', name: '13. 斜射光束 (Sun Rays)', kind: 'rays', intensity: 0.5 },
+      { id: 'beat_pulse', name: '14. 節拍脈衝環 (Beat Pulse)', kind: 'pulse', intensity: 0.65 },
+      { id: 'eq_spectrum', name: '15. 即時頻譜柱 (EQ Spectrum)', kind: 'eq', intensity: 0.75 },
+      { id: 'wave_ribbon', name: '16. 諧波波紋線 (Wave Ribbon)', kind: 'wave', intensity: 0.65 },
+      { id: 'scanlines', name: '17. CRT 掃描線 (CRT Scanlines)', kind: 'scan', intensity: 0.35 },
+      { id: 'film_grain', name: '18. 底片顆粒 (Film Grain)', kind: 'grain', intensity: 0.45 },
+      { id: 'vignette_soft', name: '19. 柔和暗角 (Soft Vignette)', kind: 'vignette', intensity: 0.5 },
+      { id: 'warm_wash', name: '20. 復古暖色調 (Warm Wash)', kind: 'tint', intensity: 0.4 },
+      { id: 'cool_wash', name: '21. 深藍冷色調 (Cool Wash)', kind: 'tint', intensity: 0.4 },
+      { id: 'neon_wash', name: '22. 霓虹紫青調 (Neon Wash)', kind: 'tint', intensity: 0.4 },
+      { id: 'ripple_rings', name: '23. 水波漣漪圈 (Ripple Rings)', kind: 'pulse', intensity: 0.55 },
+      { id: 'portal_swirl', name: '24. 傳送門光渦 (Portal Swirl)', kind: 'pulse', intensity: 0.55 },
+      { id: 'ember_rise', name: '25. 餘燼上升 (Ember Rise)', kind: 'spark', intensity: 0.6 },
+      { id: 'bubble_rise', name: '26. 深海氣泡 (Bubble Rise)', kind: 'spark', intensity: 0.6 },
+      { id: 'fountain_arc', name: '27. 噴泉水珠弧 (Fountain Arc)', kind: 'rain', intensity: 0.6 },
+      { id: 'prism_flare', name: '28. 稜鏡光暈 (Prism Flare)', kind: 'glow', intensity: 0.5 },
+      { id: 'moon_halo', name: '29. 月暈光圈 (Moon Halo)', kind: 'glow', intensity: 0.5 },
+      { id: 'soft_bloom', name: '30. 夢幻柔光 (Soft Bloom)', kind: 'glow', intensity: 0.5 },
+      { id: 'vhs_band', name: '31. 磁帶橫紋 (VHS Band)', kind: 'scan', intensity: 0.3 },
+      { id: 'zen_circle', name: '32. 禪意擴散圈 (Zen Circle)', kind: 'pulse', intensity: 0.5 },
+      { id: 'ambient_bar', name: '33. 頻率刻度條 (Freq Scale)', kind: 'eq', intensity: 0.6 }
+    ];
+
+    // =========================================================================
+    // 2. 全域狀態（初始無圖片：uploadedImg = null）
+    // =========================================================================
+    const state = {
+      uploadedImg: null,
+      objectUrl: null,
+      imageName: '',
+      imageDim: '',
+      stats: null,
+      fm: 92.6,
+      cutoff: 2800,
+      bpm: 78,
+      pitchBase: 440,
+      blendRatio: 0.4,
+      preset: 'adaptive',
+      paused: false,
+      autoAdapt: true,
+      interactionMode: 'pin', // 'pin' | 'box'
+      pin: { x: 0.5, y: 0.5, active: false },
+      box: { x1: 0.25, y1: 0.25, x2: 0.75, y2: 0.75, active: false },
+      extraEffects: [],
+      extrasAllEnabled: true,
+      isPlaying: false,
+      beatEnergy: 0,
+      mediaRecorder: null,
+      recordChunks: []
+    };
+
+    const particles = Array.from({ length: 110 }, (_, i) => ({
+      x: (i * 0.173) % 1,
+      y: (i * 0.317) % 1,
+      r: 1.2 + (i % 5) * 0.7,
+      speed: 0.22 + (i % 7) * 0.11,
+      phase: i * 0.63
+    }));
+
+    // DOM 快取
+    const $ = (id) => document.getElementById(id);
+    const canvas = $('canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const viewBox = $('view');
+
+    // 初始化進階特效下拉選單
+    const fxLibSelect = $('effectLibrarySelect');
+    EFFECT_LIBRARY_33.forEach((item) => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = item.name;
+      fxLibSelect.appendChild(opt);
+    });
+
+    // =========================================================================
+    // 3. 防黑屏核心工具：確保 Canvas 尺寸有效 & 安全解碼圖片
+    // =========================================================================
+    function ensureCanvasDimensions() {
+      const targetW = 1280;
+      const targetH = 720;
+      if (!canvas.width || canvas.width <= 0) canvas.width = targetW;
+      if (!canvas.height || canvas.height <= 0) canvas.height = targetH;
+      if (state.uploadedImg && state.uploadedImg.width > 0 && state.uploadedImg.height > 0) {
+        const iw = state.uploadedImg.width;
+        const ih = state.uploadedImg.height;
+        const maxSide = 1600;
+        const scale = Math.min(1, maxSide / Math.max(iw, ih));
+        const nw = Math.max(320, Math.round(iw * scale));
+        const nh = Math.max(180, Math.round(ih * scale));
+        if (canvas.width !== nw || canvas.height !== nh) {
+          canvas.width = nw;
+          canvas.height = nh;
+        }
+      } else if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+    }
+
+    function revokeCurrentObjectUrl() {
+      if (state.objectUrl) {
+        try {
+          URL.revokeObjectURL(state.objectUrl);
+        } catch (_) {}
+        state.objectUrl = null;
+      }
+    }
+
+    async function loadImageFile(file) {
+      if (!file) return;
+      const isImage = (file.type && file.type.startsWith('image/')) ||
+                      /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(file.name || '');
+      if (!isImage) {
+        $('status').textContent = '請選擇或貼上有效的圖片檔案（PNG / JPG / WebP / GIF）。';
+        return;
+      }
+
+      $('status').textContent = `正在解碼圖片「${file.name || '剪貼簿圖片'}」...`;
+      revokeCurrentObjectUrl();
+
+      const url = URL.createObjectURL(file);
+      state.objectUrl = url;
+
+      const img = new Image();
+      img.decoding = 'async';
+
+      try {
+        img.src = url;
+        if (typeof img.decode === 'function') {
+          await img.decode();
+        } else {
+          await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+          });
+        }
+      } catch (_) {
+        // 退回傳統 onload 監聽，避免部分瀏覽器 decode() 拋錯
+        await new Promise((resolve, reject) => {
+          if (img.complete && img.naturalWidth > 0) return resolve();
+          img.onload = resolve;
+          img.onerror = reject;
+        });
+      }
+
+      if (!img.naturalWidth || !img.naturalHeight) {
+        revokeCurrentObjectUrl();
+        $('status').textContent = '圖片解析尺寸為 0，已保留目前畫面避免黑屏。';
+        return;
+      }
+
+      state.uploadedImg = img;
+      state.imageName = file.name || '剪貼簿圖片';
+      state.imageDim = `${img.naturalWidth}×${img.naturalHeight}`;
+      ensureCanvasDimensions();
+
+      $('clearImgBtn').disabled = false;
+      $('reAdaptBtn').disabled = false;
+      $('snapshotBtn').disabled = false;
+      $('recordBtn').disabled = false;
+      $('statImg').textContent = `${state.imageName} (${state.imageDim})`;
+
+      const stats = analyzeImageStats(img);
+      state.stats = stats;
+      updateStatsUI(stats);
+
+      if (state.autoAdapt) {
+        applyAdaptiveLofiFromStats(stats);
+      }
+
+      $('status').textContent = `已載入「${state.imageName}」(${state.imageDim}) — 動態呼吸與自適應 Lofi 已運作。`;
+    }
+
+    function clearUploadedImage() {
+      stopWebmRecording();
+      state.uploadedImg = null;
+      state.imageName = '';
+      state.imageDim = '';
+      state.stats = null;
+      state.pin.active = false;
+      state.box.active = false;
+      $('fileInput').value = '';
+      revokeCurrentObjectUrl();
+      ensureCanvasDimensions();
+
+      $('clearImgBtn').disabled = true;
+      $('reAdaptBtn').disabled = true;
+      $('snapshotBtn').disabled = true;
+      $('recordBtn').disabled = true;
+
+      $('statImg').textContent = '尚未上傳';
+      $('statLuma').textContent = '--';
+      $('statWarmth').textContent = '--';
+      $('statSat').textContent = '--';
+      $('statMood').textContent = '等待圖片分析';
+      $('status').textContent = '已清除圖片並回到無圖片互動舞台（不會黑屏）— 可隨時點擊、拖曳或貼上圖片。';
+    }
+
+    function safeScreenCheckReset() {
+      stopWebmRecording();
+      state.paused = false;
+      $('pauseBtn').textContent = '暫停動畫';
+      ensureCanvasDimensions();
+      if (!state.uploadedImg) {
+        clearUploadedImage();
+      } else {
+        $('status').textContent = `畫面防黑屏檢查完成（${canvas.width}×${canvas.height}）— 正在穩定渲染「${state.imageName}」。`;
+      }
+    }
+
+    // =========================================================================
+    // 4. 圖片像素分析與自動 Lofi 調頻映射
+    // =========================================================================
+    function analyzeImageStats(img) {
+      const sampleW = 64;
+      const sampleH = 64;
+      const off = document.createElement('canvas');
+      off.width = sampleW;
+      off.height = sampleH;
+      const octx = off.getContext('2d');
+      octx.drawImage(img, 0, 0, sampleW, sampleH);
+
+      const pixels = octx.getImageData(0, 0, sampleW, sampleH).data;
+      let lumaSum = 0;
+      let satSum = 0;
+      let warmSum = 0;
+      let rSum = 0;
+      let gSum = 0;
+      let bSum = 0;
+      let validCount = 0;
+
+      for (let i = 0; i < pixels.length; i += 4) {
+        const a = pixels[i + 3] / 255;
+        if (a < 0.08) continue;
+        const r = pixels[i] / 255;
+        const g = pixels[i + 1] / 255;
+        const b = pixels[i + 2] / 255;
+
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        const sat = max === 0 ? 0 : (max - min) / max;
+
+        lumaSum += luma;
+        satSum += sat;
+        warmSum += (r - b);
+        rSum += r;
+        gSum += g;
+        bSum += b;
+        validCount++;
+      }
+
+      if (validCount === 0) validCount = 1;
+      const luma = lumaSum / validCount;
+      const saturation = satSum / validCount;
+      const warmth = warmSum / validCount;
+
+      const avgR = rSum / validCount;
+      const avgG = gSum / validCount;
+      const avgB = bSum / validCount;
+      const cMax = Math.max(avgR, avgG, avgB);
+      const cMin = Math.min(avgR, avgG, avgB);
+      const d = cMax - cMin;
+      let hue = 180;
+      if (d > 0.001) {
+        if (cMax === avgR) hue = ((avgG - avgB) / d + (avgG < avgB ? 6 : 0)) * 60;
+        else if (cMax === avgG) hue = ((avgB - avgR) / d + 2) * 60;
+        else hue = ((avgR - avgG) / d + 4) * 60;
+      }
+
+      // 映射到 FM 87.5 - 108.0 MHz
+      let fm;
+      let mood;
+      let preset;
+      let rainVol;
+      let vinylVol;
+      let musicVol;
+
+      if (warmth >= 0.08 && luma < 0.48) {
+        fm = 91.3;
+        mood = '暖夜書房 · 琥珀低頻';
+        preset = 'lofiPlus';
+        rainVol = 28;
+        vinylVol = 42;
+        musicVol = 78;
+      } else if (warmth < -0.06 && luma < 0.45) {
+        fm = 96.8;
+        mood = '冷夜雨景 · 靜謐深邃';
+        preset = 'rain';
+        rainVol = 55;
+        vinylVol = 32;
+        musicVol = 72;
+      } else if (saturation >= 0.42 || luma >= 0.68) {
+        fm = 103.5;
+        mood = '明亮鮮活 · 清脆律動';
+        preset = 'spark';
+        rainVol = 15;
+        vinylVol = 24;
+        musicVol = 80;
+      } else {
+        fm = Number((87.5 + ((hue % 360) / 360) * 20.5).toFixed(1));
+        mood = '平衡舒緩 · 自適應 Lofi';
+        preset = 'adaptive';
+        rainVol = 32;
+        vinylVol = 32;
+        musicVol = 75;
+      }
+
+      // 暗景低通截止頻率較低（溫暖悶音）；亮景較高（通透開闊）
+      const cutoff = Math.round(Math.max(950, Math.min(8200, 1200 + luma * 5400 + saturation * 1100)));
+
+      // 較安靜/低飽和/暗景偏向 432Hz；較明亮/高飽和偏向 440Hz
+      const pitchBase = (luma > 0.56 && saturation > 0.28) ? 440 : 432;
+
+      // BPM 介於 65 - 105
+      const bpm = Math.round(Math.max(65, Math.min(105, 72 + luma * 16 + saturation * 12)));
+
+      return {
+        luma,
+        saturation,
+        warmth,
+        hue,
+        fm,
+        cutoff,
+        pitchBase,
+        bpm,
+        mood,
+        preset,
+        rainVol,
+        vinylVol,
+        musicVol
+      };
+    }
+
+    function updateStatsUI(stats) {
+      $('statLuma').textContent = `${Math.round(stats.luma * 100)}%`;
+      $('statWarmth').textContent = `${stats.warmth >= 0 ? '+' : ''}${stats.warmth.toFixed(2)}`;
+      $('statSat').textContent = `${Math.round(stats.saturation * 100)}%`;
+      $('statMood').textContent = stats.mood;
+    }
+
+    function applyAdaptiveLofiFromStats(stats) {
+      if (!stats) return;
+      setFmFrequency(stats.fm, true);
+      setCutoffFrequency(stats.cutoff);
+      setPitchBase(stats.pitchBase);
+      setBpm(stats.bpm);
+
+      $('volMusic').value = stats.musicVol;
+      $('volRain').value = stats.rainVol;
+      $('volVinyl').value = stats.vinylVol;
+      syncMixerVolumes();
+
+      if (state.preset === 'adaptive' && stats.preset !== 'adaptive') {
+        state.preset = stats.preset;
+        $('presetSelect').value = stats.preset;
+      }
+    }
+
+    // =========================================================================
+    // 5. 調頻率電台與 Web Audio API 合成器
+    // =========================================================================
+    let audioCtx = null;
+    let analyser = null;
+    let freqBins = null;
+    let masterGain = null;
+    let musicGain = null;
+    let lpfNode = null;
+    let rainGain = null;
+    let vinylGain = null;
+    let staticGain = null;
+    let seqTimer = null;
+    let seqIndex = 0;
+
+    const CHORDS = [
+      [146.83, 174.61, 220.00, 261.63, 329.63], // Dm9
+      [196.00, 246.94, 293.66, 349.23, 440.00], // G13
+      [164.81, 196.00, 246.94, 293.66, 392.00], // Em7
+      [174.61, 220.00, 261.63, 329.63, 392.00]  // Fmaj9
+    ];
+
+    function initAudioEngine() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      freqBins = new Uint8Array(analyser.frequencyBinCount);
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.85;
+      masterGain.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      lpfNode = audioCtx.createBiquadFilter();
+      lpfNode.type = 'lowpass';
+      lpfNode.frequency.value = state.cutoff;
+      lpfNode.Q.value = 1.2;
+
+      musicGain = audioCtx.createGain();
+      musicGain.connect(lpfNode);
+      lpfNode.connect(masterGain);
+
+      rainGain = audioCtx.createGain();
+      vinylGain = audioCtx.createGain();
+      staticGain = audioCtx.createGain();
+      staticGain.gain.value = 0;
+
+      rainGain.connect(masterGain);
+      vinylGain.connect(masterGain);
+      staticGain.connect(masterGain);
+
+      // 生成循環環境音緩衝區
+      const sr = audioCtx.sampleRate;
+      const len = sr * 3;
+      const pinkBuf = audioCtx.createBuffer(1, len, sr);
+      const pData = pinkBuf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        pData[i] = (b0 + b1 + b2 + w * 0.18) * 1.25;
+      }
+
+      const rainSrc = audioCtx.createBufferSource();
+      rainSrc.buffer = pinkBuf;
+      rainSrc.loop = true;
+      const rainBp = audioCtx.createBiquadFilter();
+      rainBp.type = 'bandpass';
+      rainBp.frequency.value = 1150;
+      rainSrc.connect(rainBp);
+      rainBp.connect(rainGain);
+      rainSrc.start();
+
+      const vinylBuf = audioCtx.createBuffer(1, len, sr);
+      const vData = vinylBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        vData[i] = Math.random() > 0.9965 ? (Math.random() * 2 - 1) * 0.8 : (Math.random() * 2 - 1) * 0.012;
+      }
+      const vinylSrc = audioCtx.createBufferSource();
+      vinylSrc.buffer = vinylBuf;
+      vinylSrc.loop = true;
+      const vinylHp = audioCtx.createBiquadFilter();
+      vinylHp.type = 'highpass';
+      vinylHp.frequency.value = 950;
+      vinylSrc.connect(vinylHp);
+      vinylHp.connect(vinylGain);
+      vinylSrc.start();
+
+      const staticBuf = audioCtx.createBuffer(1, sr, sr);
+      const sData = staticBuf.getChannelData(0);
+      for (let i = 0; i < sr; i++) sData[i] = (Math.random() * 2 - 1) * 0.35;
+      const staticSrc = audioCtx.createBufferSource();
+      staticSrc.buffer = staticBuf;
+      staticSrc.loop = true;
+      staticSrc.connect(staticGain);
+      staticSrc.start();
+
+      syncMixerVolumes();
+    }
+
+    function triggerChord(notes, durationSec) {
+      if (!audioCtx || Number($('volMusic').value) <= 0) return;
+      const now = audioCtx.currentTime;
+      const pitchRatio = state.pitchBase / 440;
+
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq * pitchRatio, now + idx * 0.025);
+        osc.detune.setValueAtTime((Math.random() - 0.5) * 8, now);
+
+        const peak = 0.09 / Math.sqrt(notes.length);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.025);
+        gain.gain.linearRampToValueAtTime(peak, now + idx * 0.025 + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+        osc.connect(gain);
+        gain.connect(musicGain);
+        osc.start(now + idx * 0.025);
+        osc.stop(now + durationSec + 0.05);
+      });
+    }
+
+    function triggerDrumHit(step, chord) {
+      if (!audioCtx || Number($('volMusic').value) <= 0) return;
+      const now = audioCtx.currentTime;
+      const pitchRatio = state.pitchBase / 440;
+
+      if (step === 0) {
+        const bass = audioCtx.createOscillator();
+        const bGain = audioCtx.createGain();
+        bass.type = 'sine';
+        bass.frequency.setValueAtTime(chord[0] * 0.5 * pitchRatio, now);
+        bGain.gain.setValueAtTime(0.18, now);
+        bGain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+        bass.connect(bGain);
+        bGain.connect(musicGain);
+        bass.start(now);
+        bass.stop(now + 1.25);
+      }
+
+      if (step === 0 || step === 4) {
+        const kick = audioCtx.createOscillator();
+        const kGain = audioCtx.createGain();
+        kick.type = 'sine';
+        kick.frequency.setValueAtTime(115, now);
+        kick.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+        kGain.gain.setValueAtTime(0.24, now);
+        kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        kick.connect(kGain);
+        kGain.connect(musicGain);
+        kick.start(now);
+        kick.stop(now + 0.2);
+      }
+    }
+
+    function scheduleSequencer() {
+      if (seqTimer) clearInterval(seqTimer);
+      if (!state.isPlaying) return;
+      const eighthMs = Math.max(90, Math.round((60 / state.bpm / 2) * 1000));
+      const barSec = (60 / state.bpm) * 4;
+
+      const stepFn = () => {
+        if (!state.isPlaying) return;
+        const barStep = seqIndex % 8;
+        const chord = CHORDS[Math.floor(seqIndex / 8) % CHORDS.length];
+        if (barStep === 0) triggerChord(chord, barSec * 0.94);
+        triggerDrumHit(barStep, chord);
+        seqIndex++;
+      };
+
+      stepFn();
+      seqTimer = setInterval(stepFn, eighthMs);
+    }
+
+    function toggleAudioPlayback() {
+      initAudioEngine();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      state.isPlaying = !state.isPlaying;
+      if (state.isPlaying) {
+        masterGain.gain.setTargetAtTime(0.85, audioCtx.currentTime, 0.06);
+        $('audioToggle').textContent = '暫停 Lofi 電台';
+        scheduleSequencer();
+      } else {
+        masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+        $('audioToggle').textContent = '播放 Lofi 電台';
+        if (seqTimer) clearInterval(seqTimer);
+      }
+    }
+
+    let staticFadeTimer = null;
+    function getFmStationLabel(fm) {
+      if (fm < 90.5) return `${fm.toFixed(1)} MHz · 深夜暖光頻率`;
+      if (fm < 95.0) return `${fm.toFixed(1)} MHz · 夜雨溫柔頻率`;
+      if (fm < 100.5) return `${fm.toFixed(1)} MHz · 清晨微風頻率`;
+      return `${fm.toFixed(1)} MHz · 霓虹律動頻率`;
+    }
+
+    function setFmFrequency(val, silent = false) {
+      const clamped = Math.max(87.5, Math.min(108.0, Number(Number(val).toFixed(1))));
+      state.fm = clamped;
+      $('fmSlider').value = clamped;
+      $('fmVal').textContent = clamped.toFixed(1);
+      $('fmOut').textContent = clamped.toFixed(1);
+      $('fmStationName').textContent = getFmStationLabel(clamped);
+
+      const anchors = [88.8, 91.3, 92.6, 96.8, 98.4, 103.5, 104.2];
+      const near = anchors.some((a) => Math.abs(clamped - a) <= 0.3);
+      $('fmSignalBadge').textContent = near ? 'LOCKED' : 'SCANNING';
+
+      if (audioCtx && state.isPlaying && !silent) {
+        staticGain.gain.setTargetAtTime(near ? 0.03 : 0.16, audioCtx.currentTime, 0.02);
+        clearTimeout(staticFadeTimer);
+        staticFadeTimer = setTimeout(() => {
+          if (audioCtx) staticGain.gain.setTargetAtTime(near ? 0 : 0.04, audioCtx.currentTime, 0.12);
+        }, 200);
+      }
+    }
+
+    function setCutoffFrequency(hz) {
+      const clamped = Math.max(200, Math.min(12000, Math.round(Number(hz))));
+      state.cutoff = clamped;
+      $('cutoffSlider').value = clamped;
+      $('cutoffOut').textContent = `${clamped}Hz`;
+      if (lpfNode && audioCtx) {
+        lpfNode.frequency.setTargetAtTime(clamped, audioCtx.currentTime, 0.04);
+      }
+    }
+
+    function setBpm(bpm) {
+      const clamped = Math.max(65, Math.min(105, Math.round(Number(bpm))));
+      state.bpm = clamped;
+      $('bpmSlider').value = clamped;
+      $('bpmOut').textContent = `${clamped}`;
+      if (state.isPlaying) scheduleSequencer();
+    }
+
+    function setPitchBase(hz) {
+      state.pitchBase = hz === 432 ? 432 : 440;
+      $('pitch432Btn').classList.toggle('active-mode', state.pitchBase === 432);
+      $('pitch440Btn').classList.toggle('active-mode', state.pitchBase === 440);
+    }
+
+    function syncMixerVolumes() {
+      const m = Number($('volMusic').value);
+      const r = Number($('volRain').value);
+      const v = Number($('volVinyl').value);
+      $('volMusicOut').textContent = `${m}%`;
+      $('volRainOut').textContent = `${r}%`;
+      $('volVinylOut').textContent = `${v}%`;
+
+      if (audioCtx) {
+        const now = audioCtx.currentTime;
+        musicGain.gain.setTargetAtTime(m / 100, now, 0.05);
+        rainGain.gain.setTargetAtTime((r / 100) * 0.42, now, 0.05);
+        vinylGain.gain.setTargetAtTime((v / 100) * 0.55, now, 0.05);
+      }
+    }
+
+    // =========================================================================
+    // 6. 進階特效管理（33 種）與定位/框選
+    // =========================================================================
+    function addEffect(id) {
+      const targetId = id || fxLibSelect.value;
+      const meta = EFFECT_LIBRARY_33.find((x) => x.id === targetId) || EFFECT_LIBRARY_33[0];
+      state.extraEffects.push({
+        uid: `${meta.id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        id: meta.id,
+        name: meta.name,
+        kind: meta.kind,
+        enabled: true,
+        intensity: meta.intensity
+      });
+      renderExtraEffects();
+    }
+
+    function removeEffect(uid) {
+      state.extraEffects = state.extraEffects.filter((x) => x.uid !== uid);
+      renderExtraEffects();
+    }
+
+    function renderExtraEffects() {
+      const list = $('extraList');
+      $('extraCount').textContent = `${state.extraEffects.length} 個特效`;
+      if (state.extraEffects.length === 0) {
+        list.innerHTML = '<p class="hint">尚未加入進階特效（可疊加多層）。</p>';
+        return;
+      }
+      list.innerHTML = state.extraEffects.map((fx) => `
+        <div class="extra-card">
+          <div class="extra-head">
+            <label>
+              <input type="checkbox" ${fx.enabled ? 'checked' : ''} data-toggle-uid="${fx.uid}" />
+              <span>${fx.name}</span>
+            </label>
+            <button class="smallbtn" data-remove-uid="${fx.uid}" title="移除">✕</button>
+          </div>
+          <div class="range" style="margin:5px 0 0;grid-template-columns:54px 1fr 44px;">
+            <span style="color:var(--muted);">強度</span>
+            <input type="range" min="10" max="100" value="${Math.round(fx.intensity * 100)}" data-int-uid="${fx.uid}" />
+            <output>${Math.round(fx.intensity * 100)}%</output>
+          </div>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-toggle-uid]').forEach((el) => {
+        el.addEventListener('change', (e) => {
+          const item = state.extraEffects.find((f) => f.uid === e.target.dataset.toggleUid);
+          if (item) item.enabled = e.target.checked;
+        });
+      });
+
+      list.querySelectorAll('[data-int-uid]').forEach((el) => {
+        el.addEventListener('input', (e) => {
+          const item = state.extraEffects.find((f) => f.uid === e.target.dataset.intUid);
+          if (item) {
+            item.intensity = Number(e.target.value) / 100;
+            e.target.nextElementSibling.textContent = `${e.target.value}%`;
+          }
+        });
+      });
+
+      list.querySelectorAll('[data-remove-uid]').forEach((el) => {
+        el.addEventListener('click', (e) => removeEffect(e.currentTarget.dataset.removeUid));
+      });
+    }
+
+    renderExtraEffects();
+
+    // 畫布定位與框選
+    let draggingBox = false;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!state.uploadedImg) {
+        $('fileInput').click();
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+      if (state.interactionMode === 'pin') {
+        state.pin = { x: nx, y: ny, active: true };
+        $('status').textContent = `已定位焦點 (${Math.round(nx * 100)}%, ${Math.round(ny * 100)}%)`;
+      } else {
+        draggingBox = true;
+        state.box = { x1: nx, y1: ny, x2: nx, y2: ny, active: true };
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!draggingBox || !state.uploadedImg) return;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      state.box.x2 = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      state.box.y2 = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (draggingBox) {
+        draggingBox = false;
+        $('status').textContent = '已更新局部框選區域，疊加特效將套用於框選範圍。';
+      }
+    });
+
+    // =========================================================================
+    // 7. 主渲染迴圈：永不黑屏（無圖顯示明亮波紋上傳舞台，有圖渲染動態與特效）
+    // =========================================================================
+    let simTime = 0;
+    let lastTs = performance.now();
+
+    function drawEmptyDropzoneStage(w, h, t, beat) {
+      // 明亮層次的深藍灰底色（絕非純黑）
+      const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+      bgGrad.addColorStop(0, '#16202c');
+      bgGrad.addColorStop(0.5, '#1b2735');
+      bgGrad.addColorStop(1, '#121922');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // 柔和呼吸光暈
+      const cx = w * 0.5;
+      const cy = h * 0.44;
+      const haloR = Math.min(w, h) * (0.28 + Math.sin(t * 1.6) * 0.02 + beat * 0.04);
+      const halo = ctx.createRadialGradient(cx, cy, 12, cx, cy, haloR);
+      halo.addColorStop(0, 'rgba(121, 215, 209, 0.24)');
+      halo.addColorStop(0.6, 'rgba(121, 215, 209, 0.07)');
+      halo.addColorStop(1, 'rgba(121, 215, 209, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(0, 0, w, h);
+
+      // 虛線上傳框
+      const boxW = Math.min(w * 0.66, 680);
+      const boxH = Math.min(h * 0.56, 360);
+      const bx = (w - boxW) * 0.5;
+      const by = (h - boxH) * 0.45;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(121, 215, 209, 0.65)';
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([10, 8]);
+      ctx.lineDashOffset = -t * 18;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, boxW, boxH, 18);
+      ctx.stroke();
+      ctx.restore();
+
+      // 中心圖示與文字提示
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#79d7d1';
+      ctx.font = '700 44px system-ui, sans-serif';
+      ctx.fillText('＋', cx, by + 92);
+
+      ctx.fillStyle = '#eef4fa';
+      ctx.font = '700 24px "Microsoft JhengHei", system-ui, sans-serif';
+      ctx.fillText('點擊、拖曳或按 Ctrl/Cmd + V 貼上圖片', cx, by + 144);
+
+      ctx.fillStyle = '#a5b8cc';
+      ctx.font = '400 15px "Microsoft JhengHei", system-ui, sans-serif';
+      ctx.fillText('上傳後將自動分析畫面明度與色溫，同步調整 FM 頻率、低通濾波與 BPM', cx, by + 182);
+
+      ctx.fillStyle = '#f5b971';
+      ctx.font = '600 14px "JetBrains Mono", monospace';
+      ctx.fillText(`FM ${state.fm.toFixed(1)} MHz  ·  LPF ${state.cutoff} Hz  ·  ${state.pitchBase} Hz  ·  ${state.bpm} BPM`, cx, by + 224);
+
+      // 底部即時頻譜波紋（即使沒圖片也能看到頻率律動）
+      drawSpectrumBars(w, h, t, beat, 0.85);
+    }
+
+    function drawSpectrumBars(w, h, t, beat, alphaMul = 0.75) {
+      const bars = 40;
+      const barSpan = Math.min(w * 0.52, 540);
+      const startX = (w - barSpan) * 0.5;
+      const baseY = h - 26;
+      const cutoffNorm = Math.max(0.08, Math.min(1, (state.cutoff - 200) / 11800));
+
+      for (let i = 0; i < bars; i++) {
+        const ratio = i / bars;
+        let amp = 0.22 + 0.14 * Math.sin(t * 2.4 + i * 0.45) + beat * 0.28;
+        if (state.isPlaying && freqBins && freqBins.length > 0) {
+          amp = Math.max(amp * 0.45, freqBins[i % freqBins.length] / 255);
+        }
+        if (ratio > cutoffNorm) amp *= 0.28;
+        const barH = Math.max(4, amp * 44);
+        ctx.fillStyle = ratio <= cutoffNorm
+          ? `rgba(121, 215, 209, ${(0.45 + amp * 0.45) * alphaMul})`
+          : `rgba(165, 176, 189, ${0.22 * alphaMul})`;
+        ctx.fillRect(startX + i * (barSpan / bars), baseY - barH, (barSpan / bars) * 0.62, barH);
+      }
+    }
+
+    function renderSingleEffect(fx, w, h, t, beat) {
+      const k = Math.max(0.1, Math.min(1, fx.intensity));
+      if (fx.kind === 'rain') {
+        const drops = fx.id === 'heavy_rain' ? 85 : 42;
+        ctx.strokeStyle = `rgba(175, 224, 255, ${0.28 * k})`;
+        ctx.lineWidth = fx.id === 'heavy_rain' ? 1.8 : 1.2;
+        ctx.beginPath();
+        for (let i = 0; i < drops; i++) {
+          const p = particles[i % particles.length];
+          const x = ((((p.x - t * 0.12) % 1) + 1) % 1) * w;
+          const y = (((p.y + t * p.speed * (fx.id === 'heavy_rain' ? 1.5 : 0.9)) % 1) * h);
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 4, y + 12 + p.r * 3);
+        }
+        ctx.stroke();
+      } else if (fx.kind === 'snow' || fx.kind === 'petal' || fx.kind === 'spark' || fx.kind === 'mist') {
+        const count = 36;
+        for (let i = 0; i < count; i++) {
+          const p = particles[i % particles.length];
+          const x = ((((p.x + Math.sin(t * 1.2 + p.phase) * 0.05) % 1) + 1) % 1) * w;
+          const y = ((((p.y + t * p.speed * 0.18 * (fx.id === 'ember_rise' || fx.id === 'bubble_rise' ? -1 : 1)) % 1) + 1) % 1) * h;
+          const alpha = (0.25 + 0.35 * Math.sin(t * 2 + p.phase)) * k;
+
+          if (fx.kind === 'petal') ctx.fillStyle = `rgba(251, 182, 206, ${alpha})`;
+          else if (fx.id === 'ember_rise') ctx.fillStyle = `rgba(251, 146, 60, ${alpha})`;
+          else if (fx.kind === 'snow') ctx.fillStyle = `rgba(241, 245, 249, ${alpha})`;
+          else ctx.fillStyle = `rgba(121, 215, 209, ${alpha})`;
+
+          ctx.beginPath();
+          ctx.arc(x, y, p.r * (0.9 + k), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (fx.kind === 'glow' || fx.kind === 'pulse' || fx.kind === 'aurora' || fx.kind === 'rays') {
+        const cx = state.pin.active ? state.pin.x * w : w * 0.5;
+        const cy = state.pin.active ? state.pin.y * h : h * 0.5;
+        const rad = (110 + beat * 95 + Math.sin(t * 2.1) * 20) * (0.65 + k * 0.5);
+        const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, rad);
+        grad.addColorStop(0, `rgba(121, 215, 209, ${0.3 * k})`);
+        grad.addColorStop(1, 'rgba(121, 215, 209, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+      } else if (fx.kind === 'tint') {
+        if (fx.id === 'warm_wash') ctx.fillStyle = `rgba(245, 185, 113, ${0.14 * k})`;
+        else if (fx.id === 'cool_wash') ctx.fillStyle = `rgba(56, 189, 248, ${0.14 * k})`;
+        else ctx.fillStyle = `rgba(167, 139, 250, ${0.14 * k})`;
+        ctx.fillRect(0, 0, w, h);
+      } else if (fx.kind === 'scan') {
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.16 * k})`;
+        for (let y = 0; y < h; y += 4) {
+          ctx.fillRect(0, y, w, 1.5);
+        }
+      } else if (fx.kind === 'eq' || fx.kind === 'wave') {
+        drawSpectrumBars(w, h, t, beat, k);
+      }
+    }
+
+    function renderLoop(now) {
+      try {
+        const dt = Math.min(0.08, Math.max(0, (now - lastTs) / 1000));
+        lastTs = now;
+        if (!state.paused) {
+          simTime += dt * (state.bpm / 78);
+        }
+
+        ensureCanvasDimensions();
+        const w = canvas.width;
+        const h = canvas.height;
+
+        let rawBeat = 0;
+        if (state.isPlaying && analyser && freqBins) {
+          analyser.getByteFrequencyData(freqBins);
+          let sum = 0;
+          for (let i = 0; i < 6; i++) sum += freqBins[i] || 0;
+          rawBeat = (sum / 6) / 255;
+        }
+        state.beatEnergy += (rawBeat - state.beatEnergy) * 0.2;
+
+        if (!state.uploadedImg) {
+          drawEmptyDropzoneStage(w, h, simTime, state.beatEnergy);
+        } else {
+          const img = state.uploadedImg;
+          const iw = img.naturalWidth || img.width;
+          const ih = img.naturalHeight || img.height;
+          const coverScale = Math.max(w / iw, h / ih);
+          const breathe = 1.03 + Math.sin(simTime * 1.4) * 0.008 + state.beatEnergy * 0.012;
+          const driftX = Math.cos(simTime * 0.8) * 5 + (state.pin.active ? (state.pin.x - 0.5) * -12 : 0);
+          const driftY = Math.sin(simTime * 1.5) * 3.5 + state.beatEnergy * 2.5;
+
+          const dw = iw * coverScale * breathe;
+          const dh = ih * coverScale * breathe;
+          const dx = (w - dw) * 0.5 + driftX;
+          const dy = (h - dh) * 0.5 + driftY;
+
+          ctx.fillStyle = '#141c24';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, dx, dy, dw, dh);
+
+          // 原圖比例混合層
+          if (state.blendRatio > 0.005) {
+            const sdw = iw * coverScale;
+            const sdh = ih * coverScale;
+            ctx.save();
+            ctx.globalAlpha = state.blendRatio;
+            ctx.drawImage(img, (w - sdw) * 0.5, (h - sdh) * 0.5, sdw, sdh);
+            ctx.restore();
+          }
+
+          // 場景預設微氛圍
+          if (state.preset === 'rain') {
+            renderSingleEffect({ id: 'soft_rain', kind: 'rain', intensity: 0.6 }, w, h, simTime, state.beatEnergy);
+          } else if (state.preset === 'snow') {
+            renderSingleEffect({ id: 'snow_drift', kind: 'snow', intensity: 0.65 }, w, h, simTime, state.beatEnergy);
+          } else if (state.preset === 'petal') {
+            renderSingleEffect({ id: 'sakura_fall', kind: 'petal', intensity: 0.65 }, w, h, simTime, state.beatEnergy);
+          } else if (state.preset === 'spark' || state.preset === 'lofiPlus') {
+            renderSingleEffect({ id: 'amber_bokeh', kind: 'spark', intensity: 0.6 }, w, h, simTime, state.beatEnergy);
+          } else if (state.preset === 'ocean') {
+            renderSingleEffect({ id: 'cool_wash', kind: 'tint', intensity: 0.45 }, w, h, simTime, state.beatEnergy);
+          } else if (state.preset === 'fireworld') {
+            renderSingleEffect({ id: 'ember_rise', kind: 'spark', intensity: 0.7 }, w, h, simTime, state.beatEnergy);
+          } else if (state.preset === 'space') {
+            renderSingleEffect({ id: 'star_twinkle', kind: 'spark', intensity: 0.7 }, w, h, simTime, state.beatEnergy);
+          }
+
+          // 進階疊加特效（若框選了區域則限制在框選內）
+          ctx.save();
+          if (state.box.active) {
+            const bx = Math.min(state.box.x1, state.box.x2) * w;
+            const by = Math.min(state.box.y1, state.box.y2) * h;
+            const bw = Math.max(8, Math.abs(state.box.x2 - state.box.x1) * w);
+            const bh = Math.max(8, Math.abs(state.box.y2 - state.box.y1) * h);
+            ctx.beginPath();
+            ctx.rect(bx, by, bw, bh);
+            ctx.clip();
+          }
+
+          for (const fx of state.extraEffects) {
+            if (!fx.enabled) continue;
+            try {
+              renderSingleEffect(fx, w, h, simTime, state.beatEnergy);
+            } catch (fxErr) {
+              console.warn('特效繪製略過:', fx.id, fxErr);
+            }
+          }
+          ctx.restore();
+
+          // 繪製定位點與框選框線
+          if (state.pin.active) {
+            const px = state.pin.x * w;
+            const py = state.pin.y * h;
+            ctx.save();
+            ctx.strokeStyle = '#79d7d1';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(px, py, 10 + state.beatEnergy * 8, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (state.box.active) {
+            const bx = Math.min(state.box.x1, state.box.x2) * w;
+            const by = Math.min(state.box.y1, state.box.y2) * h;
+            const bw = Math.abs(state.box.x2 - state.box.x1) * w;
+            const bh = Math.abs(state.box.y2 - state.box.y1) * h;
+            ctx.save();
+            ctx.strokeStyle = '#79d7d1';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 5]);
+            ctx.strokeRect(bx, by, bw, bh);
+            ctx.restore();
+          }
+        }
+      } catch (frameErr) {
+        console.error('渲染幀防黑屏保護:', frameErr);
+        ctx.fillStyle = '#18222f';
+        ctx.fillRect(0, 0, canvas.width || 1280, canvas.height || 720);
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // =========================================================================
+    // 8. 匯出 PNG、錄製 WebM 與事件繫結
+    // =========================================================================
+    function saveSnapshotPng() {
+      if (!state.uploadedImg) return;
+      const a = document.createElement('a');
+      a.download = `living-image-${Date.now()}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      $('status').textContent = '已匯出目前動態畫面 PNG。';
+    }
+
+    function startWebmRecording() {
+      if (!state.uploadedImg || state.mediaRecorder) return;
+      if (!canvas.captureStream || typeof MediaRecorder === 'undefined') {
+        $('status').textContent = '目前瀏覽器不支援 WebM 即時錄製。';
+        return;
+      }
+      state.recordChunks = [];
+      const stream = canvas.captureStream(30);
+      const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) state.recordChunks.push(ev.data);
+      };
+      rec.onstop = () => {
+        const blob = new Blob(state.recordChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `living-image-${Date.now()}.webm`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        $('status').textContent = '已完成 WebM 錄製並下載。';
+      };
+      rec.start();
+      state.mediaRecorder = rec;
+      $('recordBtn').disabled = true;
+      $('stopRecordBtn').disabled = false;
+      $('status').textContent = '正在錄製 WebM 動態畫面...';
+    }
+
+    function stopWebmRecording() {
+      if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+        state.mediaRecorder.stop();
+      }
+      state.mediaRecorder = null;
+      $('recordBtn').disabled = false;
+      $('stopRecordBtn').disabled = true;
+    }
+
+    // 按鈕與控制項事件繫結
+    $('uploadBtn').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) loadImageFile(e.target.files[0]);
+    });
+    $('clearImgBtn').addEventListener('click', clearUploadedImage);
+    $('reAdaptBtn').addEventListener('click', () => {
+      if (state.stats) {
+        applyAdaptiveLofiFromStats(state.stats);
+        $('status').textContent = `已重新依「${state.imageName}」套用自適應調頻參數。`;
+      }
+    });
+    $('safeReset').addEventListener('click', safeScreenCheckReset);
+    $('audioToggle').addEventListener('click', toggleAudioPlayback);
+
+    $('pauseBtn').addEventListener('click', () => {
+      state.paused = !state.paused;
+      $('pauseBtn').textContent = state.paused ? '繼續動畫' : '暫停動畫';
+    });
+
+    $('fullBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        viewBox.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    $('snapshotBtn').addEventListener('click', saveSnapshotPng);
+    $('recordBtn').addEventListener('click', startWebmRecording);
+    $('stopRecordBtn').addEventListener('click', stopWebmRecording);
+
+    $('compare').addEventListener('input', (e) => {
+      state.blendRatio = Number(e.target.value) / 100;
+      $('compareVal').textContent = `${e.target.value}%`;
+    });
+
+    $('modePinBtn').addEventListener('click', () => {
+      state.interactionMode = 'pin';
+      canvas.classList.add('editing');
+      $('modePinBtn').classList.add('active-mode');
+      $('modeBoxBtn').classList.remove('active-mode');
+    });
+
+    $('modeBoxBtn').addEventListener('click', () => {
+      state.interactionMode = 'box';
+      canvas.classList.add('editing');
+      $('modeBoxBtn').classList.add('active-mode');
+      $('modePinBtn').classList.remove('active-mode');
+    });
+
+    $('clearRegionBtn').addEventListener('click', () => {
+      state.pin.active = false;
+      state.box.active = false;
+      $('status').textContent = '已取消局部定位與框選區域。';
+    });
+
+    $('autoAdaptCheck').addEventListener('change', (e) => {
+      state.autoAdapt = e.target.checked;
+      if (state.autoAdapt && state.stats) applyAdaptiveLofiFromStats(state.stats);
+    });
+
+    $('fmSlider').addEventListener('input', (e) => setFmFrequency(e.target.value));
+    document.querySelectorAll('[data-fm]').forEach((btn) => {
+      btn.addEventListener('click', () => setFmFrequency(btn.dataset.fm));
+    });
+
+    $('cutoffSlider').addEventListener('input', (e) => setCutoffFrequency(e.target.value));
+    $('bpmSlider').addEventListener('input', (e) => setBpm(e.target.value));
+
+    let tapTimes = [];
+    $('tapBtn').addEventListener('click', () => {
+      const now = performance.now();
+      tapTimes = tapTimes.filter((t) => now - t < 2500);
+      tapTimes.push(now);
+      if (tapTimes.length >= 2) {
+        let sum = 0;
+        for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+        const calcBpm = Math.round(60000 / (sum / (tapTimes.length - 1)));
+        setBpm(calcBpm);
+        $('tapHint').textContent = `已偵測 ${Math.max(65, Math.min(105, calcBpm))} BPM`;
+      } else {
+        $('tapHint').textContent = '再點一下計算 BPM...';
+      }
+    });
+
+    $('pitch432Btn').addEventListener('click', () => setPitchBase(432));
+    $('pitch440Btn').addEventListener('click', () => setPitchBase(440));
+
+    $('volMusic').addEventListener('input', syncMixerVolumes);
+    $('volRain').addEventListener('input', syncMixerVolumes);
+    $('volVinyl').addEventListener('input', syncMixerVolumes);
+
+    $('presetSelect').addEventListener('change', (e) => {
+      state.preset = e.target.value;
+    });
+
+    $('addEffectBtn').addEventListener('click', () => addEffect());
+    $('clearExtrasBtn').addEventListener('click', () => {
+      state.extraEffects = [];
+      renderExtraEffects();
+    });
+    $('toggleAllExtrasBtn').addEventListener('click', () => {
+      state.extrasAllEnabled = !state.extrasAllEnabled;
+      state.extraEffects.forEach((fx) => {
+        fx.enabled = state.extrasAllEnabled;
+      });
+      renderExtraEffects();
+    });
+
+    // 拖曳上傳支援
+    ['dragenter', 'dragover'].forEach((evt) => {
+      viewBox.addEventListener(evt, (e) => {
+        e.preventDefault();
+        viewBox.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      viewBox.addEventListener(evt, (e) => {
+        e.preventDefault();
+        viewBox.classList.remove('dragover');
+      });
+    });
+    viewBox.addEventListener('drop', (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) loadImageFile(f);
+    });
+
+    // 貼上圖片支援 (Ctrl/Cmd + V)
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) {
+            loadImageFile(f);
+            break;
+          }
+        }
+      }
+    });
+
+    // 左右方向鍵微調 FM 頻率 (0.1 MHz)
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setFmFrequency(state.fm - 0.1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setFmFrequency(state.fm + 0.1);
+      }
+    });
+
+    // 啟動永不黑屏渲染迴圈
+    ensureCanvasDimensions();
+    requestAnimationFrame(renderLoop);
+  </script>
+</body>
+</html>
